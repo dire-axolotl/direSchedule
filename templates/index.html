@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="../static/style.css" />
+    <title>Scheduler</title>
+  </head>
+  <body>
+    <form method="POST">
+      <div class="form-row">
+        <label for="toggle">Log</label>
+        <input id="toggle" type="checkbox" name="toggle" />
+      </div>
+
+      <div class="form-row">
+        <label for="activity">Activity</label>
+        <input id="activity" type="text" name="activity" />
+      </div>
+
+      <div class="form-row">
+        <label for="timeStart">Time Start</label>
+        <input id="timeStart" type="time" name="timeStart" required />
+      </div>
+
+      <div class="form-row">
+        <label for="timeEnd">Time End</label>
+        <input id="timeEnd" type="time" name="timeEnd" required />
+      </div>
+
+      <button type="submit">Submit</button>
+    </form>
+
+    <div id="gw">
+      <h1>goals</h1>
+      <div id="goal">
+        {%for activity in goal%}
+        <h3>{{activity}}</h3>
+        {%endfor%}
+      </div>
+
+      <h1>work</h1>
+      <table id="work">
+        <th>
+          <tr>work</tr>
+          <tr>Start</tr>
+          <tr>End</tr>
+        </th>
+        {%for activity.split(" ") in work%}
+        <tr>{{activity[0]}}</tr>
+        <tr>{{activity[1]}}</tr>
+        <tr>{{activity[2]}}</tr>
+        {%endfor%}
+      </table>
+    </div>
+  </body>
+</html>
