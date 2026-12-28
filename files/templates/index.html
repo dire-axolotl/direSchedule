@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day Tracker</title>
+  <style>
+    :root {
+      --ink: #1d1b18;
+      --paper: #f6f3ec;
+      --card: #fffdf8;
+      --line: #d9d3c5;
+      --muted: #6b655a;
+      --done: #2f6b43;
+      --warn: #a4402b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.5;
+    }
+    main { max-width: 880px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    h1 { font-size: 2.4rem; margin: 0; line-height: 1.1; }
+    .date { color: var(--muted); margin: .35rem 0 2rem; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2.5rem; }
+    .stat { border-top: 3px solid var(--line); padding-top: .6rem; }
+    .stat .value { display: block; font-size: 1.9rem; }
+    .stat .label { color: var(--muted); font-size: .9rem; }
+    .flash { color: var(--warn); margin: 0 0 1.5rem; }
+    form.entry {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: .8rem;
+      align-items: end;
+      padding: 1.1rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+    }
+    label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .25rem; }
+    input[type="text"], input[type="time"] {
+      width: 100%;
+      padding: .5rem .6rem;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+    .done-toggle { grid-column: 1 / -1; display: flex; align-items: center; gap: .5rem; font-size: .95rem; }
+    button {
+      font: inherit;
+      padding: .55rem 1.2rem;
+      background: var(--ink);
+      color: var(--paper);
+      border: 0;
+      cursor: pointer;
+    }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    section { margin-top: 2.75rem; }
+    h2 { font-size: 1.45rem; margin: 0; padding-bottom: .35rem; border-bottom: 2px solid var(--ink); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--line); }
+    th { font-weight: normal; color: var(--muted); font-size: .85rem; }
+    .done { color: var(--done); font-weight: bold; }
+    .open { color: var(--muted); }
+    .empty { color: var(--muted); font-style: italic; }
+    .delete button {
+      background: none;
+      color: var(--warn);
+      padding: 0;
+      text-decoration: underline;
+    }
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: 1fr; }
+      form.entry { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Day Tracker</h1>
+    <p class="date">{{ pretty_day }}</p>
+  </header>
+
+  {% with messages = get_flashed_messages() %}
+    {% for message in messages %}
+      <p class="flash" role="alert">{{ message }}</p>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="stats">
+    <div class="stat">
+      <span class="value">{{ done_count }} of {{ goals|length }}</span>
+      <span class="label">goals done</span>
+    </div>
+    <div class="stat">
+      <span class="value">{{ goal_total }}</span>
+      <span class="label">planned</span>
+    </div>
+    <div class="stat">
+      <span class="value">{{ work_total }}</span>
+      <span class="label">actually worked</span>
+    </div>
+  </div>
+
+  <form class="entry" method="POST" action="{{ url_for('index') }}">
+    <div>
+      <label for="activity">Activity</label>
+      <input id="activity" type="text" name="activity" maxlength="100" required>
+    </div>
+    <div>
+      <label for="timeStart">Start</label>
+      <input id="timeStart" type="time" name="timeStart" required>
+    </div>
+    <div>
+      <label for="timeEnd">End</label>
+      <input id="timeEnd" type="time" name="timeEnd" required>
+    </div>
+    <label class="done-toggle">
+      <input type="checkbox" name="done" value="1">
+      I did this (log it as work instead of a goal)
+    </label>
+    <div>
+      <button type="submit">Add</button>
+    </div>
+  </form>
+
+  <section id="goals">
+    <h2>Goals</h2>
+    <table>
+      <thead>
+        <tr><th>Activity</th><th>Planned</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for g in goals %}
+        <tr>
+          <td>{{ g.activity }}</td>
+          <td>{{ g.start }} to {{ g.end }}</td>
+          <td class="{{ 'done' if g.done else 'open' }}">{{ 'Done' if g.done else 'Not yet' }}</td>
+          <td class="delete">
+            <form method="POST" action="{{ url_for('delete', entry_id=g.id) }}">
+              <button type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td class="empty" colspan="4">No goals yet. Add one above.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section id="work">
+    <h2>Work</h2>
+    <table>
+      <thead>
+        <tr><th>Activity</th><th>Start</th><th>End</th><th>Length</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for w in work %}
+        <tr>
+          <td>{{ w.activity }}</td>
+          <td>{{ w.start }}</td>
+          <td>{{ w.end }}</td>
+          <td>{{ w.duration }}</td>
+          <td class="delete">
+            <form method="POST" action="{{ url_for('delete', entry_id=w.id) }}">
+              <button type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td class="empty" colspan="5">Nothing logged yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>
